@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowLedger — Smart Expense Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="auth-locked">
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- Loading Screen -->
+<div id="loadingScreen" class="loading-screen">
+  <div class="loader-inner">
+    <div class="loader-logo">FL</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+</div>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Auth Screen -->
+<section class="auth-screen" id="authScreen" aria-live="polite">
+  <div class="auth-panel">
+    <div class="auth-brand">
+      <div class="logo"><span class="logo-icon">●</span> FlowLedger</div>
+      <p>Sign in to keep your budget, charts, and transactions in your own session.</p>
+    </div>
+
+    <form class="auth-form" id="loginForm">
+      <div class="auth-heading">
+        <h1>Welcome back</h1>
+        <span>Log in to continue</span>
+      </div>
+      <div class="form-group">
+        <label for="loginEmail"><i class="fa fa-envelope"></i> Email</label>
+        <input type="text" id="loginEmail" inputmode="email" autocomplete="email" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="loginPassword"><i class="fa fa-lock"></i> Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Your password" />
+      </div>
+      <span class="field-error" id="loginError"></span>
+      <button class="auth-submit" type="submit"><i class="fa fa-right-to-bracket"></i> Log In</button>
+      <button class="auth-switch" type="button" id="showSignup">Create a new account</button>
+    </form>
+
+    <form class="auth-form hidden" id="signupForm">
+      <div class="auth-heading">
+        <h1>Create account</h1>
+        <span>Start a private local session</span>
+      </div>
+      <div class="form-group">
+        <label for="signupName"><i class="fa fa-user"></i> Name</label>
+        <input type="text" id="signupName" autocomplete="name" placeholder="Your name" />
+      </div>
+      <div class="form-group">
+        <label for="signupEmail"><i class="fa fa-envelope"></i> Email</label>
+        <input type="text" id="signupEmail" inputmode="email" autocomplete="email" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="signupPassword"><i class="fa fa-lock"></i> Password</label>
+        <input type="password" id="signupPassword" autocomplete="new-password" placeholder="At least 6 characters" />
+      </div>
+      <span class="field-error" id="signupError"></span>
+      <button class="auth-submit" type="submit"><i class="fa fa-user-plus"></i> Sign Up</button>
+      <button class="auth-switch" type="button" id="showLogin">Already have an account?</button>
+    </form>
+  </div>
+</section>
+
+<!-- Sidebar (Mobile) -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo"><span class="logo-icon">◈</span> FlowLedger</div>
+    <button class="sidebar-close" id="sidebarClose"><i class="fa fa-times"></i></button>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#dashboard" class="sidebar-link active" data-section="dashboard"><i class="fa fa-gauge-high"></i> Dashboard</a>
+    <a href="#transactions" class="sidebar-link" data-section="transactions"><i class="fa fa-list-ul"></i> Transactions</a>
+    <a href="#charts" class="sidebar-link" data-section="charts"><i class="fa fa-chart-pie"></i> Analytics</a>
+    <a href="#insights" class="sidebar-link" data-section="insights"><i class="fa fa-lightbulb"></i> Insights</a>
+    <button class="sidebar-link sidebar-logout" id="sidebarLogoutBtn"><i class="fa fa-right-from-bracket"></i> Log Out</button>
+  </nav>
+</aside>
+
+<!-- Navbar -->
+<header class="navbar" id="navbar">
+  <div class="nav-left">
+    <button class="hamburger" id="hamburger"><i class="fa fa-bars"></i></button>
+    <div class="logo"><span class="logo-icon">◈</span> FlowLedger</div>
+  </div>
+  <nav class="nav-links">
+    <a href="#dashboard" class="nav-link active" data-section="dashboard">Dashboard</a>
+    <a href="#transactions" class="nav-link" data-section="transactions">Transactions</a>
+    <a href="#charts" class="nav-link" data-section="charts">Analytics</a>
+    <a href="#insights" class="nav-link" data-section="insights">Insights</a>
+  </nav>
+  <div class="nav-right">
+    <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+      <i class="fa fa-moon" id="themeIcon"></i>
+    </button>
+    <button class="export-btn" id="exportBtn" title="Export CSV">
+      <i class="fa fa-download"></i>
+    </button>
+    <button class="logout-btn" id="logoutBtn" title="Log Out">
+      <i class="fa fa-right-from-bracket"></i>
+      <span>Log Out</span>
+    </button>
+    <div class="user-avatar" id="userAvatar" title="User Profile">
+      <span>JD</span>
+    </div>
+  </div>
+</header>
+
+<!-- Main Content -->
+<main class="main-content">
+
+  <!-- Dashboard Section -->
+  <section class="section" id="dashboard">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Dashboard</h1>
+        <p class="section-subtitle">Your financial overview at a glance</p>
+      </div>
+      <div class="month-badge"><i class="fa fa-calendar"></i> <span id="currentMonth">May 2026</span></div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="cards-grid">
+      <div class="card card-balance scroll-reveal">
+        <div class="card-icon"><i class="fa fa-wallet"></i></div>
+        <div class="card-content">
+          <span class="card-label">Total Balance</span>
+          <span class="card-value" id="totalBalance">₹0.00</span>
+          <span class="card-trend" id="balanceTrend"><i class="fa fa-arrow-up"></i> All time</span>
+        </div>
+        <div class="card-glow"></div>
+      </div>
+      <div class="card card-income scroll-reveal">
+        <div class="card-icon"><i class="fa fa-arrow-trend-up"></i></div>
+        <div class="card-content">
+          <span class="card-label">Total Income</span>
+          <span class="card-value" id="totalIncome">₹0.00</span>
+          <span class="card-trend" id="incomeTrend"><i class="fa fa-arrow-up"></i> This month</span>
+        </div>
+        <div class="card-glow"></div>
+      </div>
+      <div class="card card-expense scroll-reveal">
+        <div class="card-icon"><i class="fa fa-arrow-trend-down"></i></div>
+        <div class="card-content">
+          <span class="card-label">Total Expenses</span>
+          <span class="card-value" id="totalExpense">₹0.00</span>
+          <span class="card-trend negative" id="expenseTrend"><i class="fa fa-arrow-down"></i> This month</span>
+        </div>
+        <div class="card-glow"></div>
+      </div>
+      <div class="card card-savings scroll-reveal">
+        <div class="card-icon"><i class="fa fa-piggy-bank"></i></div>
+        <div class="card-content">
+          <span class="card-label">Monthly Savings</span>
+          <span class="card-value" id="monthlySavings">₹0.00</span>
+          <span class="card-trend" id="savingsRate"><i class="fa fa-percent"></i> Savings rate</span>
+        </div>
+        <div class="card-glow"></div>
+      </div>
+    </div>
+
+    <!-- Budget Warning -->
+    <div class="budget-warning hidden" id="budgetWarning">
+      <i class="fa fa-triangle-exclamation"></i>
+      <span id="budgetWarningText">You've used 80% of your estimated monthly budget!</span>
+      <button class="warning-close" onclick="document.getElementById('budgetWarning').classList.add('hidden')"><i class="fa fa-times"></i></button>
+    </div>
+
+    <!-- Add Transaction Form -->
+    <div class="form-card scroll-reveal" id="addTransactionForm">
+      <div class="form-header">
+        <h2><i class="fa fa-plus-circle"></i> Add Transaction</h2>
+        <div class="type-toggle">
+          <button class="type-btn active" data-type="expense" id="expenseBtn">
+            <i class="fa fa-minus"></i> Expense
+          </button>
+          <button class="type-btn" data-type="income" id="incomeBtn">
+            <i class="fa fa-plus"></i> Income
+          </button>
+        </div>
+      </div>
+      <div class="form-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="amount"><i class="fa fa-indian-rupee-sign"></i> Amount</label>
+            <input type="number" id="amount" placeholder="0.00" min="0" step="0.01" />
+            <span class="field-error" id="amountError"></span>
+          </div>
+          <div class="form-group">
+            <label for="category"><i class="fa fa-tag"></i> Category</label>
+            <select id="category">
+              <option value="">Select Category</option>
+              <optgroup label="Expense">
+                <option value="food">🍔 Food & Dining</option>
+                <option value="travel">✈️ Travel</option>
+                <option value="shopping">🛍️ Shopping</option>
+                <option value="bills">💡 Bills & Utilities</option>
+                <option value="entertainment">🎬 Entertainment</option>
+                <option value="health">💊 Health</option>
+                <option value="education">📚 Education</option>
+                <option value="other">📦 Other</option>
+              </optgroup>
+              <optgroup label="Income">
+                <option value="salary">💼 Salary</option>
+                <option value="freelance">💻 Freelance</option>
+                <option value="investment">📈 Investment</option>
+                <option value="bonus">🎁 Bonus</option>
+              </optgroup>
+            </select>
+            <span class="field-error" id="categoryError"></span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="date"><i class="fa fa-calendar-day"></i> Date</label>
+            <input type="date" id="date" />
+            <span class="field-error" id="dateError"></span>
+          </div>
+          <div class="form-group">
+            <label for="description"><i class="fa fa-pen"></i> Description</label>
+            <input type="text" id="description" placeholder="Brief description..." maxlength="60" />
+            <span class="field-error" id="descriptionError"></span>
+          </div>
+        </div>
+        <button class="add-btn" id="addTransactionBtn">
+          <i class="fa fa-plus"></i> Add Transaction
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Transactions Section -->
+  <section class="section" id="transactions">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Transactions</h1>
+        <p class="section-subtitle">Your complete financial history</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar scroll-reveal">
+      <div class="search-wrap">
+        <i class="fa fa-search"></i>
+        <input type="text" id="searchInput" placeholder="Search transactions..." />
+      </div>
+      <div class="filter-group">
+        <select id="filterCategory">
+          <option value="">All Categories</option>
+          <option value="food">Food & Dining</option>
+          <option value="travel">Travel</option>
+          <option value="shopping">Shopping</option>
+          <option value="bills">Bills</option>
+          <option value="entertainment">Entertainment</option>
+          <option value="health">Health</option>
+          <option value="education">Education</option>
+          <option value="salary">Salary</option>
+          <option value="freelance">Freelance</option>
+          <option value="investment">Investment</option>
+          <option value="bonus">Bonus</option>
+          <option value="other">Other</option>
+        </select>
+        <select id="filterType">
+          <option value="">All Types</option>
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+        <input type="month" id="filterMonth" />
+      </div>
+    </div>
+
+    <!-- Transaction List -->
+    <div class="transactions-container scroll-reveal">
+      <div id="transactionList" class="transaction-list"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">
+          <i class="fa fa-receipt"></i>
+        </div>
+        <h3>No transactions yet</h3>
+        <p>Start tracking your finances by adding your first transaction above.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Charts Section -->
+  <section class="section" id="charts">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Analytics</h1>
+        <p class="section-subtitle">Visual breakdown of your spending</p>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card scroll-reveal">
+        <div class="chart-card-header">
+          <h3><i class="fa fa-chart-pie"></i> Spending by Category</h3>
+        </div>
+        <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="chart-card scroll-reveal">
+        <div class="chart-card-header">
+          <h3><i class="fa fa-chart-bar"></i> Monthly Expenses</h3>
+        </div>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="chart-card chart-full scroll-reveal">
+        <div class="chart-card-header">
+          <h3><i class="fa fa-chart-line"></i> Income vs Expense Trend</h3>
+        </div>
+        <div class="chart-wrap chart-wrap-wide"><canvas id="lineChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Insights Section -->
+  <section class="section" id="insights">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Smart Insights</h1>
+        <p class="section-subtitle">AI-powered financial intelligence</p>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-grid scroll-reveal">
+      <div class="stat-card">
+        <i class="fa fa-fire"></i>
+        <div>
+          <span class="stat-label">Highest Expense</span>
+          <span class="stat-val" id="highestExpense">—</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fa fa-calendar-week"></i>
+        <div>
+          <span class="stat-label">Avg Daily Spend</span>
+          <span class="stat-val" id="avgDailySpend">—</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fa fa-crown"></i>
+        <div>
+          <span class="stat-label">Top Category</span>
+          <span class="stat-val" id="topCategory">—</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fa fa-coins"></i>
+        <div>
+          <span class="stat-label">Total Transactions</span>
+          <span class="stat-val" id="totalTransactions">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insight Cards -->
+    <div class="insights-grid scroll-reveal" id="insightCards"></div>
+
+    <!-- Monthly Summary -->
+    <div class="monthly-summary scroll-reveal" id="monthlySummary">
+      <h3><i class="fa fa-calendar-alt"></i> Monthly Summary</h3>
+      <div id="monthlySummaryList"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Floating Action Button -->
+<button class="fab" id="fab" title="Add Transaction">
+  <i class="fa fa-plus"></i>
+</button>
+
+<script src="script.js"></script>
+</body>
+</html>
